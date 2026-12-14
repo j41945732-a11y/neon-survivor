@@ -654,8 +654,8 @@
 
       if (e.def.dash) {
         e.dashCd -= dt;
-        if (e.dashT > 0) { e.dashT -= dt; sp *= 2.7; }
-        else if (e.dashCd <= 0 && dist < 380) { e.dashT = 0.55; e.dashCd = rnd(2.2, 3.6); }
+        if (e.dashT > 0) { e.dashT -= dt; sp *= 2.15; }
+        else if (e.dashCd <= 0 && dist < 330) { e.dashT = 0.5; e.dashCd = rnd(2.6, 4.2); }
       }
       if (e.def.key === 'sentinel' || e.def.key === 'warden' || e.def.key === 'overlord') {
         // 보스: 천천히 접근, 일정 간격 사격
@@ -730,7 +730,7 @@
 
   Game.prototype.hurtPlayer = function (dmg) {
     var p = this.p;
-    p.hp -= dmg; p.invuln = 0.7;
+    p.hp -= dmg; p.invuln = 0.85;
     this.hurtFlash = 0.35;
     if (this.shakeOn) this.shake.mag = Math.max(this.shake.mag, 7);
     NS.Audio.sfx('hurt');

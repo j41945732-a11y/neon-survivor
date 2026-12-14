@@ -19,12 +19,16 @@ async def main():
         await pg.wait_for_timeout(400)
         down = set(); samples = []; lv = 0; deaths = 0
         t0 = time.time()
-        while time.time() - t0 < 50:
+        while time.time() - t0 < float(__import__("os").environ.get("DUR","50")):
             st = await pg.evaluate("""() => { const g=window.__ns.game, p=g.p;
                 return {s:g.state, t:+g.t.toFixed(1), on:g.enemies.filter(e=>!e.dead && Math.abs(e.x-p.x)<195 && Math.abs(e.y-p.y)<422).length,
                         all:g.enemies.length, hp:Math.round(p.hp), max:p.maxHp, lv:g.level, kills:g.kills}; }""")
             if st["s"] == "levelup":
-                await pg.wait_for_timeout(420); await pg.click('.card[data-i="0"]'); lv += 1; continue
+                await pg.wait_for_timeout(420)
+                pick = await pg.evaluate("""() => { const g=window.__ns.game; const order={newWeapon:0,weapon:1,passive:2,heal:3,coin:4};
+                    let best=0, bv=99; g.choices.forEach((c,i)=>{ const p=order[c.kind]!=null?order[c.kind]:9; if(p<bv){bv=p;best=i;} });
+                    return best; }""")
+                await pg.click('.card[data-i="%d"]' % pick); lv += 1; continue
             if st["s"] == "over":
                 deaths += 1; break
             samples.append(st["on"])
