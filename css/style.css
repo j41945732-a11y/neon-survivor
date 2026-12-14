@@ -222,6 +222,23 @@ kbd{font-family:inherit;font-size:11px;padding:1px 5px;border-radius:4px;backgro
   .logo{font-size:72px}
   .weapon-bar{max-width:520px}
 }
+@media (min-width:900px){
+  .screen{background:radial-gradient(90% 70% at 50% 10%,rgba(40,0,80,.8),rgba(4,1,12,.97))}
+  .title-wrap{max-width:520px}
+  .logo{font-size:86px}
+  .logo-sub{letter-spacing:10px}
+  .tagline{font-size:14px;margin-bottom:26px}
+  .btn.primary.big{font-size:19px;padding:18px;margin-bottom:14px}
+  .btn{font-size:15px}
+  .panel{max-width:520px;padding:26px 24px}
+  .panel.narrow{max-width:400px}
+  .pilot{font-size:13px;padding:9px 18px}
+  .coin-row span:first-child{font-size:26px}
+  #hud{padding:14px 18px}
+  .hud-bars{max-width:520px}
+  .chip{font-size:14px;padding:5px 11px}
+  .icon-btn{width:40px;height:40px;font-size:16px}
+}
 @media (max-height:700px){
   .logo{font-size:clamp(34px,11vw,48px)}
   .tagline{margin:6px 0 12px}

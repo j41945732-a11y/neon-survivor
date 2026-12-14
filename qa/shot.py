@@ -40,7 +40,17 @@ async def main():
         st = await pg.evaluate("""() => { const g=window.__ns.game; return {t:+g.t.toFixed(1), kills:g.kills, lvl:g.level,
             enemies:g.enemies.length, weapons:g.weapons.map(w=>w.id+':'+w.lvl), fps:g.fps, hp:+g.p.hp.toFixed(0)}; }""")
         print("state:", st, "levelups:", levelups, "errors:", errs)
-        await pg.wait_for_timeout(300)
+        # 레벨업 상태면 정리 후 촬영
+        for _ in range(6):
+            st2 = await pg.evaluate("() => window.__ns.game.state")
+            if st2 == "levelup":
+                await pg.wait_for_timeout(450)
+                await pg.screenshot(path=f"{SHOTS}/mobile-levelup.png")
+                await pg.click('.card[data-i="0"]')
+                await pg.wait_for_timeout(250)
+            else:
+                break
+        await pg.wait_for_timeout(500)
         await pg.screenshot(path=f"{SHOTS}/mobile-action.png")
         await pg.screenshot(path=f"{SHOTS}/mobile-action-full.png", full_page=False)
         await b.close()

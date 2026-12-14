@@ -116,7 +116,7 @@
     this.gems = []; this.coins = []; this.parts = []; this.texts = [];
     this.fx = []; this.blades = [];
     this.enemyId = 1; this.pendingLevels = 0;
-    this.runCoins = 0; this.spawnT = 0.6; this.wave = 0; this.bossIdx = 0; this.clusterT = 7;
+    this.runCoins = 0; this.spawnT = 0.6; this.wave = 0; this.bossIdx = 0; this.clusterT = 7; this.insideT = 2.5;
     this.boss = null; this.orbAngle = 0; this.grid = new Map();
     this.passives = {};
     this.weapons = [{ id: 'bolt', lvl: 1, t: 0 }];
@@ -192,12 +192,16 @@
     if (dt > 0.08) dt = 0.08;
     if (dt <= 0) dt = 0.001;
 
-    this._frames++; this._fpsT += dt;
-    if (this._fpsT >= 0.5) {
-      this.fps = Math.round(this._frames / this._fpsT);
-      this._frames = 0; this._fpsT = 0;
+    // 실제 프레임 레이트 (클램프 전 실시간 기준)
+    if (!this._fpsLast) this._fpsLast = ts;
+    this._frames++;
+    var realDt = (ts - this._fpsLast) / 1000;
+    if (realDt >= 0.5) {
+      this.fps = Math.round(this._frames / realDt);
+      this._frames = 0; this._fpsLast = ts;
       this.onFps && this.onFps(this.fps);
     }
+    this.frameMs = this.frameMs ? this.frameMs * 0.9 + (dt * 1000) * 0.1 : dt * 1000;
 
     if (this.state === 'play') this.update(dt);
     else if (this.state === 'idle' || this.state === 'over') this.updateIdle(dt);
@@ -538,7 +542,7 @@
       hp: base.hp * (base.boss ? 1 : hpMul), maxHp: base.hp * (base.boss ? 1 : hpMul),
       speed: base.speed, dmg: base.dmg, xp: base.xp, color: base.color,
       rot: rnd(0, TAU), flash: 0, cd: {}, dashT: 0, dashCd: rnd(1, 3), dead: false,
-      shootT: 2, vx: 0, vy: 0
+      shootT: 2, vx: 0, vy: 0, spawnFx: 0
     };
     if (base.boss) {
       e.hp = e.maxHp = base.hp * (1 + this.bossIdx * 0.35);
@@ -618,6 +622,18 @@
           this.p.x + Math.cos(a2) * rad, this.p.y + Math.sin(a2) * rad, 1 + this.t * 0.011);
       }
     }
+    // 화면 안쪽 잠입 스폰 (가운데가 벼지 않게)
+    this.insideT -= dt;
+    if (this.insideT <= 0) {
+      this.insideT = rnd(4.5, 7);
+      var ia = rnd(0, TAU), ir = rnd(210, 330);
+      var ix = this.p.x + Math.cos(ia) * ir, iy = this.p.y + Math.sin(ia) * ir;
+      var ie = this.spawnEnemy(this.t > 45 && Math.random() < 0.3 ? 'speeder' : 'drone', ix, iy, 1 + this.t * 0.011);
+      ie.spawnFx = 0.45;
+      if (Math.random() < 0.5) {
+        this.spawnEnemy('drone', ix + rnd(-50, 50), iy + rnd(-50, 50), 1 + this.t * 0.011);
+      }
+    }
   };
 
   Game.prototype.updateEnemies = function (dt) {
@@ -626,13 +642,14 @@
       var e = arr[i];
       if (e.dead) { arr.splice(i, 1); continue; }
       if (e.flash > 0) e.flash -= dt;
+      if (e.spawnFx > 0) e.spawnFx -= dt;
       for (var key in e.cd) if (e.cd[key] > 0) e.cd[key] -= dt;
 
       var dx = p.x - e.x, dy = p.y - e.y;
       var dist = Math.hypot(dx, dy) || 1;
       var nx = dx / dist, ny = dy / dist;
       var sp = e.speed;
-      if (dist > 760 && !e.def.boss) sp *= 1.75;
+      if (dist > 620 && !e.def.boss) sp *= 1.8;
 
       if (e.def.dash) {
         e.dashCd -= dt;
@@ -1235,6 +1252,12 @@
       c.save();
       c.globalCompositeOperation = 'lighter';
       drawGlow(c, glowSprite(rgbaFromHex(e.color, 1)), x, y, e.r * (e.def.boss ? 3.2 : 2.3), flash ? 0.9 : 0.42);
+      if (e.spawnFx > 0) {
+        c.globalAlpha = Math.min(1, e.spawnFx * 2.2);
+        c.strokeStyle = e.color; c.lineWidth = 2;
+        c.beginPath(); c.arc(x, y, e.r + (1 - e.spawnFx / 0.45) * 34, 0, TAU); c.stroke();
+        c.globalAlpha = 1;
+      }
       c.restore();
 
       // 탱커 체력바
