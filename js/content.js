@@ -105,12 +105,12 @@
 
   /* ── 적 ── */
   var ENEMIES = {
-    drone: { key: 'drone', name: '드론', r: 13, hp: 13, speed: 124, dmg: 9, xp: 2, color: '#6ee7ff', shape: 6, coin: 0.14, coinVal: 1 },
-    speeder: { key: 'speeder', name: '스피더', r: 11, hp: 10, speed: 138, dmg: 7, xp: 2, color: '#ffd166', shape: 3, coin: 0.14, coinVal: 1, dash: 3 },
-    tank: { key: 'tank', name: '탱커', r: 24, hp: 86, speed: 82, dmg: 17, xp: 6, color: '#ff5db1', shape: 8, coin: 0.35, coinVal: 2 },
-    sentinel: { key: 'sentinel', name: '센티널', r: 34, hp: 520, speed: 88, dmg: 20, xp: 34, color: '#ff3ec9', shape: 6, coin: 1, coinVal: 9, boss: true },
-    warden: { key: 'warden', name: '워든', r: 46, hp: 1500, speed: 76, dmg: 26, xp: 70, color: '#b06bff', shape: 8, coin: 1, coinVal: 15, boss: true, shoots: true },
-    overlord: { key: 'overlord', name: '오버로드', r: 56, hp: 3600, speed: 68, dmg: 32, xp: 130, color: '#ff2e63', shape: 12, coin: 1, coinVal: 24, boss: true, shoots: true }
+    drone: { key: 'drone', name: '드론', r: 13, hp: 13, speed: 168, dmg: 9, xp: 2, color: '#6ee7ff', shape: 6, coin: 0.14, coinVal: 1 },
+    speeder: { key: 'speeder', name: '스피더', r: 11, hp: 10, speed: 182, dmg: 7, xp: 2, color: '#ffd166', shape: 3, coin: 0.14, coinVal: 1, dash: 3 },
+    tank: { key: 'tank', name: '탱커', r: 24, hp: 86, speed: 104, dmg: 17, xp: 6, color: '#ff5db1', shape: 8, coin: 0.35, coinVal: 2 },
+    sentinel: { key: 'sentinel', name: '센티널', r: 34, hp: 520, speed: 112, dmg: 20, xp: 34, color: '#ff3ec9', shape: 6, coin: 1, coinVal: 9, boss: true },
+    warden: { key: 'warden', name: '워든', r: 46, hp: 1500, speed: 98, dmg: 26, xp: 70, color: '#b06bff', shape: 8, coin: 1, coinVal: 15, boss: true, shoots: true },
+    overlord: { key: 'overlord', name: '오버로드', r: 56, hp: 3600, speed: 88, dmg: 32, xp: 130, color: '#ff2e63', shape: 12, coin: 1, coinVal: 24, boss: true, shoots: true }
   };
 
   /* ── 메타 상점 ── */

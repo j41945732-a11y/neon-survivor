@@ -555,7 +555,7 @@
 
   Game.prototype.spawnOne = function () {
     var p = this.p, t = this.t;
-    var hw = this.W / 2 + rnd(26, 90), hh = this.H / 2 + rnd(26, 90);
+    var hw = this.W / 2 + rnd(16, 60), hh = this.H / 2 + rnd(16, 60);
     var side;
     // 달리는 방향 앞쪽에서 자주 등장 (도망쳐도 빈 화면이 되지 않게)
     if (Math.random() < 0.55) {
@@ -625,13 +625,14 @@
     // 화면 안쪽 잠입 스폰 (가운데가 벼지 않게)
     this.insideT -= dt;
     if (this.insideT <= 0) {
-      this.insideT = rnd(4.5, 7);
-      var ia = rnd(0, TAU), ir = rnd(210, 330);
+      this.insideT = rnd(2.2, 3.8);
+      var ia = rnd(0, TAU), ir = rnd(200, 330);
       var ix = this.p.x + Math.cos(ia) * ir, iy = this.p.y + Math.sin(ia) * ir;
       var ie = this.spawnEnemy(this.t > 45 && Math.random() < 0.3 ? 'speeder' : 'drone', ix, iy, 1 + this.t * 0.011);
       ie.spawnFx = 0.45;
-      if (Math.random() < 0.5) {
-        this.spawnEnemy('drone', ix + rnd(-50, 50), iy + rnd(-50, 50), 1 + this.t * 0.011);
+      var extra2 = 1 + (this.t > 90 ? 1 : 0);
+      for (var q2 = 0; q2 < extra2; q2++) {
+        this.spawnEnemy('drone', ix + rnd(-60, 60), iy + rnd(-60, 60), 1 + this.t * 0.011).spawnFx = 0.45;
       }
     }
   };
@@ -649,7 +650,7 @@
       var dist = Math.hypot(dx, dy) || 1;
       var nx = dx / dist, ny = dy / dist;
       var sp = e.speed;
-      if (dist > 620 && !e.def.boss) sp *= 1.8;
+      if (dist > 520 && !e.def.boss) sp *= 1.55;
 
       if (e.def.dash) {
         e.dashCd -= dt;

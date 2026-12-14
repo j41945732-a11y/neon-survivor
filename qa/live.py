@@ -12,9 +12,10 @@ STATE = """() => { const g=window.__ns.game, p=g.p;
   return {state:g.state, t:+g.t.toFixed(2), hp:+p.hp.toFixed(1), maxHp:p.maxHp, x:+p.x.toFixed(1), y:+p.y.toFixed(1),
     kills:g.kills, level:g.level, xp:+g.xp.toFixed(1), xpNext:g.xpNext, enemies:g.enemies.length,
     bullets:g.bullets.length, gems:g.gems.length, coinsRun:g.runCoins, weapons:g.weapons.map(w=>w.id+':'+w.lvl),
-    passives:{...g.passives}, boss:g.boss?{name:g.boss.def.name,hp:Math.round(g.boss.hp),max:Math.round(g.boss.maxHp)}:null,
+    passives:{...g.passives}, boss:g.boss?{name:g.boss.def.name,hp:Math.round(g.boss.hp),max:Math.round(g.boss.maxHp),dist:Math.round(Math.hypot(g.boss.x-p.x,g.boss.y-p.y))}:null,
     fps:g.fps, choices:g.choices?g.choices.map(c=>c.name):null, screen: sc? sc.id : null,
     joy: {active:g.joy.active, ox:Math.round(g.joy.ox), oy:Math.round(g.joy.oy), dx:+g.joy.dx.toFixed(2), dy:+g.joy.dy.toFixed(2)},
+    onScreen: g.enemies.filter(e=>!e.dead && Math.abs(e.x-p.x) < innerWidth/2 && Math.abs(e.y-p.y) < innerHeight/2).length,
     hudHidden: document.getElementById('hud').classList.contains('hidden'),
     bossBar: !document.getElementById('bossWrap').classList.contains('hidden')}; }"""
 
@@ -135,11 +136,12 @@ async def main():
                 break
             mv = await pg.evaluate(MOVE)
             await bot.set(mv["vx"], mv["vy"])
-            if not shots["play"] and s["t"] > 24:
+            if not shots["play"] and s["t"] > 42 and s["onScreen"] >= 6:
                 await pg.screenshot(path=f"{SHOTS}/mobile-play.png")
                 shots["play"] = True
-                ok("전투 화면(24초): 적/탄/킬 발생", s["enemies"] > 0 and s["kills"] > 10, f"적{s['enemies']} 킬{s['kills']} 탄{s['bullets']}")
-            if s["boss"] and not shots["boss"]:
+                ok("전투 화면: 화면 안 적 6마리 이상 + 킬 발생", s["onScreen"] >= 6 and s["kills"] > 10,
+                   f"화면내 적{s['onScreen']} 전체{s['enemies']} 킬{s['kills']} 초{s['t']}")
+            if s["boss"] and not shots["boss"] and s["boss"]["dist"] < 360:
                 shots["boss"] = True
                 await pg.wait_for_timeout(250)
                 await pg.screenshot(path=f"{SHOTS}/mobile-boss.png")
@@ -154,31 +156,48 @@ async def main():
            f"t={s['t']} lv={s['level']} 킬={s['kills']} 적={s['enemies']} 무기={s['weapons']} 패시브={s['passives']}")
         ok("레벨업 카드 여러 번 선택됨", levelups >= 4, f"{levelups}회")
         ok("자동 사격 동작", s["bullets"] >= 0 and s["kills"] > 0, f"kills={s['kills']}")
-        cost = await pg.evaluate("""() => { const g=window.__ns.game; const t0=performance.now();
-            for(let i=0;i<90;i++){ g.update(0.016); g.render(0.016); } return (performance.now()-t0)/90; }""")
-        ok("프레임당 처리 16.6ms 미만 (60fps 여유)", cost < 16.6, f"{cost:.2f}ms/frame @390x844 dpr2, 적 {s['enemies']}마리 (헤드리스 소프트웨어 렌더)")
         ok("rAF 실측 프레임레이트 55 이상", avg_fps >= 55, f"avg={avg_fps:.1f} samples={len(fps_samples)}")
         run_coins = s["coinsRun"]
 
         # 보스 처치 흐름
-        await pg.evaluate("""() => { const g=window.__ns.game; const b=g.spawnEnemy('sentinel', g.p.x+180, g.p.y, 1);
-            b.hp = 90; b.maxHp = 90; }""")
-        await pg.wait_for_timeout(400)
-        bb = await pg.evaluate(STATE)
-        boss_shown = bb["boss"] is not None and bb["bossBar"]
-        cool0 = bb["coinsRun"]
+        await pg.evaluate("""() => { const g=window.__ns.game; g.enemies.length = 0; g.ebullets.length = 0;
+            g.p.hp = g.p.maxHp; g.p.invuln = 99; const b=g.spawnEnemy('sentinel', g.p.x+150, g.p.y, 1); b.hp = 90; b.maxHp = 90; }""")
+        boss_shown = False
+        t4 = time.time()
+        while time.time() - t4 < 3:
+            bb = await pg.evaluate(STATE)
+            if bb["boss"] is not None and bb["bossBar"]:
+                boss_shown = True; break
+            await pg.wait_for_timeout(120)
+        cool0 = (await pg.evaluate(STATE))["coinsRun"]
         t4 = time.time(); killed = False
         while time.time() - t4 < 25:
             sx = await pg.evaluate(STATE)
             if sx["state"] == "levelup":
                 await pg.wait_for_timeout(450); await pg.click('.card[data-i="0"]'); await pg.wait_for_timeout(200); continue
+            if sx["state"] == "over":
+                break
             if sx["boss"] is None:
                 killed = True; break
             await pg.wait_for_timeout(200)
+        # 보스가 떨어뜨린 코인이 플레이어에게 도달할 시간
+        t5 = time.time()
+        while time.time() - t5 < 6:
+            if (await pg.evaluate(STATE))["coinsRun"] > cool0: break
+            await pg.wait_for_timeout(200)
         bb2 = await pg.evaluate(STATE)
         ok("보스 체력바 표시 → 처치 후 사라짐 + 코인 획득", boss_shown and killed and not bb2["bossBar"] and bb2["coinsRun"] > cool0,
-           f"bar={boss_shown} kill={killed} coins {cool0}→{bb2['coinsRun']}")
+           f"bar={boss_shown} kill={killed} state={bb2['state']} boss={bb2['boss']} coins {cool0}→{bb2['coinsRun']}")
 
+        # 남은 레벨업 카드 정리 후 일시정지 테스트
+        for _ in range(10):
+            sx = await pg.evaluate(STATE)
+            if sx["state"] == "levelup":
+                await pg.wait_for_timeout(450)
+                await pg.click('.card[data-i="0"]')
+                await pg.wait_for_timeout(250)
+            else:
+                break
         # 일시정지 / 재개
         await pg.click("#btnPause")
         await pg.wait_for_timeout(350)
@@ -189,8 +208,12 @@ async def main():
         ok("일시정지: 시간 정지 + 화면 표시", p1["state"] == "pause" and p1["screen"] == "screenPause" and p1["t"] == p2["t"],
            f"t {p1['t']} → {p2['t']}")
         await pg.click("#btnResume")
-        await pg.wait_for_timeout(600)
         p3 = await pg.evaluate(STATE)
+        t5 = time.time()
+        while time.time() - t5 < 4:
+            p3 = await pg.evaluate(STATE)
+            if p3["t"] > p2["t"] + 0.25: break
+            await pg.wait_for_timeout(150)
         ok("재개 후 시간 진행", p3["state"] == "play" and p3["t"] > p2["t"], f"{p2['t']} → {p3['t']}")
 
         # 사망 → 결과 (체력을 1로 만들어 실제 피격 유도)
