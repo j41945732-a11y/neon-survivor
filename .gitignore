@@ -1,0 +1,4 @@
+shots/
+qa/*.json
+qa/__pycache__/
+*.log

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05010e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="네온 서바이버 — 자동 사격 생존 로그라이트. 5분간 버텨라.">
+<title>네온 서바이버 · NEON SURVIVOR</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070117'/%3E%3Cpath d='M32 10l16 40-16-10-16 10z' fill='%2346f0ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- ── HUD ── -->
+  <div id="hud" class="hidden" aria-hidden="false">
+    <div class="hud-top">
+      <div class="chip" id="hudTimer">0:00</div>
+      <div class="chip lv" id="hudLevel">Lv.1</div>
+      <div class="chip dim" id="hudKills">☠ 0</div>
+      <div class="chip gold" id="hudCoins">◈ 0</div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="btnSound" aria-label="소리 끄기">🔊</button>
+      <button class="icon-btn" id="btnPause" aria-label="일시정지">⏸</button>
+    </div>
+
+    <div class="hud-bars">
+      <div class="bar hp"><i id="hpFill"></i><b id="hpText">100 / 100</b></div>
+      <div class="bar xp"><i id="xpFill"></i><b id="xpText">0/12</b></div>
+    </div>
+
+    <div class="boss hidden" id="bossWrap">
+      <div class="boss-top"><span id="bossName">보스</span><span id="bossHp">0%</span></div>
+      <div class="bar boss"><i id="bossFill"></i></div>
+    </div>
+
+    <div class="weapon-bar" id="weaponBar"></div>
+    <div class="hint" id="hint">화면을 드래그해 이동 · WASD / 방향키</div>
+  </div>
+
+  <!-- ── 타이틀 ── -->
+  <section class="screen show" id="screenTitle">
+    <div class="title-wrap">
+      <div class="logo-sub">NEON SURVIVOR</div>
+      <h1 class="logo">네온<br><span>서바이버</span></h1>
+      <p class="tagline">자동 사격 · 5분 생존 로그라이트</p>
+
+      <div class="pilot" id="titlePilot">
+        <span class="pilot-icon" id="pilotIcon">▲</span>
+        <span class="pilot-name" id="pilotName">벡터</span>
+        <span class="pilot-best" id="pilotBest">최고 0:00</span>
+      </div>
+
+      <div class="coin-row"><span id="titleCoins">◈ 0</span><span class="coin-label">보유 코인</span></div>
+
+      <button class="btn primary big" id="btnStart">▶ 게임 시작</button>
+      <div class="btn-row">
+        <button class="btn" id="btnShopOpen">◈ 상점</button>
+        <button class="btn" id="btnHelpOpen">? 도움말</button>
+      </div>
+
+      <div class="toggles">
+        <button class="tgl on" id="tglSound" aria-pressed="true">🔊 사운드</button>
+        <button class="tgl on" id="tglShake" aria-pressed="true">〰 화면 흔들림</button>
+        <button class="tgl on" id="tglBgm" aria-pressed="true">♫ BGM</button>
+      </div>
+      <div class="build-tag">v1.0 · 2026-12-15</div>
+    </div>
+  </section>
+
+  <!-- ── 도움말 ── -->
+  <section class="screen" id="screenHelp">
+    <div class="panel">
+      <h2>조작 방법</h2>
+      <ul class="help">
+        <li><b>이동</b> — 모바일: 화면 아무 곳이나 터치하고 드래그하면 그 자리에 조이스틱이 생깁니다. PC: <kbd>WASD</kbd> / <kbd>방향키</kbd></li>
+        <li><b>공격</b> — 자동입니다. 무기가 스스로 적을 노립니다.</li>
+        <li><b>레벨 업</b> — 경험치 젬을 모으면 3장의 카드 중 하나를 고릅니다.</li>
+        <li><b>코인</b> — 적이 떨어뜨립니다. 죽어도 모은 코인은 남습니다.</li>
+        <li><b>상점</b> — 코인으로 영구 강화와 기체 3종을 해금합니다.</li>
+        <li><b>일시정지</b> — 우측 상단 ⏸ 또는 <kbd>Esc</kbd> / <kbd>P</kbd></li>
+      </ul>
+      <p class="tiny">5분(300초)을 버티면 탈출 성공. 60초마다 보스가 옵니다.</p>
+      <button class="btn primary" id="btnHelpClose">닫기</button>
+    </div>
+  </section>
+
+  <!-- ── 상점 ── -->
+  <section class="screen" id="screenShop">
+    <div class="panel shop">
+      <div class="shop-head">
+        <h2>강화 상점</h2>
+        <div class="wallet"><span id="shopCoins">◈ 0</span></div>
+      </div>
+      <p class="tiny">영구 강화입니다. 새 게임을 시작해도 유지됩니다.</p>
+      <div class="upgrades" id="upgradeList"></div>
+      <h3 class="sec">기체 선택</h3>
+      <div class="chars" id="charList"></div>
+      <div class="btn-row">
+        <button class="btn primary" id="btnShopBack">← 돌아가기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 레벨 업 ── -->
+  <section class="screen levelup" id="screenLevelup">
+    <div class="lv-head">
+      <div class="lv-badge" id="lvBadge">Lv.2</div>
+      <h2>레벨 업!</h2>
+      <p class="tiny">카드 한 장을 선택하세요</p>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- ── 일시정지 ── -->
+  <section class="screen" id="screenPause">
+    <div class="panel narrow">
+      <h2>일시정지</h2>
+      <p class="pause-stat" id="pauseStat">생존 0:00</p>
+      <button class="btn primary big" id="btnResume">▶ 계속하기</button>
+      <button class="btn" id="btnRestart">↺ 다시 시작</button>
+      <button class="btn danger" id="btnQuit">■ 그만두기 (코인 정산)</button>
+      <div class="toggles">
+        <button class="tgl on" id="tglSound2">🔊 사운드</button>
+        <button class="tgl on" id="tglShake2">〰 흔들림</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 결과 ── -->
+  <section class="screen" id="screenOver">
+    <div class="panel narrow result">
+      <h2 id="overTitle">생존 실패</h2>
+      <p class="over-sub" id="overSub">신호가 끊겼습니다</p>
+      <div class="grid-stats">
+        <div><span id="overTime">0:00</span><b>생존 시간</b></div>
+        <div><span id="overKills">0</span><b>처치</b></div>
+        <div><span id="overLevel">Lv.1</span><b>레벨</b></div>
+        <div class="gold"><span id="overCoins">+0</span><b>획득 코인</b></div>
+      </div>
+      <p class="over-new hidden" id="overNew">★ 최고 기록 갱신!</p>
+      <button class="btn primary big" id="btnRetry">↺ 다시 도전</button>
+      <div class="btn-row">
+        <button class="btn" id="btnShopFromOver">◈ 상점</button>
+        <button class="btn" id="btnTitle">타이틀</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 토스트 / 페이드 ── -->
+  <div class="toast" id="toast"></div>
+  <div class="flash" id="flash"></div>
+  <div class="banner" id="banner"></div>
+  <div class="fps hidden" id="fps">60</div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/content.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
